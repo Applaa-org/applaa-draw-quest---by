@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>draw-quest---by</title>
+    <meta charset="UTF-8">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e1e1e 0%, #2d2d30 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: #cccccc;
+        }
+        #gameContainer {
+            text-align: center;
+            padding: 20px;
+        }
+        #gameCanvas {
+            border: 2px solid #ff8800;
+            border-radius: 8px;
+            background: #1a1a1a;
+            box-shadow: 0 4px 20px rgba(255, 136, 0, 0.3);
+            display: block;
+            margin: 20px auto;
+        }
+        h1 {
+            color: #ff8800;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        .info {
+            color: #999999;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .controls {
+            margin-top: 15px;
+            color: #cccccc;
+            font-size: 13px;
+        }
+        .score {
+            color: #4ade80;
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+        #status {
+            margin-top: 10px;
+            color: #4ade80;
+            font-size: 12px;
+        }
+        #level-display {
+            color: #ff8800;
+            font-size: 16px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <h1>🎮 draw-quest---by</h1>
+        <div class="info">Applaa Game Preview - Test Build</div>
+        <canvas id="gameCanvas" width="800" height="600"></canvas>
+        <div class="score">Score: <span id="score">0</span></div>
+        <div id="level-display">Level: <span id="current-level">1</span></div>
+        <div class="controls">
+            Use ARROW KEYS or WASD to move | SPACE to jump
+        </div>
+        <div id="status" style="margin-top: 10px; color: #4ade80; font-size: 12px;">Game loaded successfully!</div>
+    </div>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreElement = document.getElementById('score');
+        const statusElement = document.getElementById('status');
+        const levelDisplayElement = document.getElementById('current-level');
+        
+        // Game state
+        let score = 0;
+        const canvasWidth = 800;
+        const canvasHeight = 600;
+        
+        // Player properties
+        let player = {
+            x: 100,
+            y: 300,
+            width: 40,
+            height: 40,
+            velocityX: 0,
+            velocityY: 0,
+            speed: 5,
+            jumpPower: -12,
+            onGround: false,
+            color: '#4a9eff'
+        };
+        
+        // Level data
+        const levels = [
+            // Level 1
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 200, height: 50, color: '#3c3c3c' },
+                    { x: 250, y: 500, width: 150, height: 50, color: '#3c3c3c' },
+                    { x: 450, y: 450, width: 150, height: 50, color: '#3c3c3c' },
+                    { x: 650, y: 400, width: 150, height: 50, color: '#3c3c3c' },
+                    { x: 0, y: 590, width: 800, height: 10, color: '#2d2d30' } // Ground
+                ],
+                collectibles: [
+                    { x: 300, y: 450, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 500, y: 400, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 700, y: 350, radius: 15, collected: false, color: '#ff8800' }
+                ],
+                playerStart: { x: 100, y: 300 }
+            },
+            // Level 2
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 100, height: 50, color: '#3c3c3c' },
+                    { x: 150, y: 480, width: 120, height: 50, color: '#3c3c3c' },
+                    { x: 300, y: 410, width: 100, height: 50, color: '#3c3c3c' },
+                    { x: 450, y: 340, width: 120, height: 50, color: '#3c3c3c' },
+                    { x: 600, y: 270, width: 100, height: 50, color: '#3c3c3c' },
+                    { x: 700, y: 500, width: 100, height: 50, color: '#3c3c3c' },
+                    { x: 0, y: 590, width: 800, height: 10, color: '#2d2d30' } // Ground
+                ],
+                collectibles: [
+                    { x: 200, y: 430, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 400, y: 360, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 650, y: 220, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 750, y: 450, radius: 15, collected: false, color: '#ff8800' }
+                ],
+                playerStart: { x: 50, y: 400 }
+            },
+            // Level 3
+            {
+                platforms: [
+                    { x: 0, y: 550, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 120, y: 500, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 240, y: 450, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 360, y: 400, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 480, y: 350, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 600, y: 300, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 720, y: 250, width: 80, height: 50, color: '#3c3c3c' },
+                    { x: 0, y: 590, width: 800, height: 10, color: '#2d2d30' } // Ground
+                ],
+                collectibles: [
+                    { x: 160, y: 450, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 400, y: 350, radius: 15, collected: false, color: '#ff8800' },
+                    { x: 760, y: 200, radius: 15, collected: false, color: '#ff8800' }
+                ],
+                playerStart: { x: 20, y: 400 }
+            }
+        ];
+        
+        let currentLevelIndex = 0;
+        let platforms = [];
+        let collectibles = [];
+        
+        let keys = {};
+        const gravity = 0.6;
+        const friction = 0.8;
+        let gameRunning = true;
+
+        function loadLevel(levelIndex) {
+            if (levelIndex >= levels.length) {
+                gameRunning = false;
+                statusElement.textContent = "🎉 You Win! All levels completed!";
+                statusElement.style.color = '#4ade80';
+                return;
+            }
+
+            currentLevelIndex = levelIndex;
+            levelDisplayElement.textContent = currentLevelIndex + 1;
+            platforms = JSON.parse(JSON.stringify(levels[currentLevelIndex].platforms)); // Deep copy
+            collectibles = JSON.parse(JSON.stringify(levels[currentLevelIndex].collectibles)); // Deep copy
+            
+            player.x = levels[currentLevelIndex].playerStart.x;
+            player.y = levels[currentLevelIndex].playerStart.y;
+            player.velocityX = 0;
+            player.velocityY = 0;
+            player.onGround = false;
+            statusElement.textContent = `Level ${currentLevelIndex + 1} loaded!`;
+            statusElement.style.color = '#4ade80';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if ((e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w') && player.onGround) {
+                player.velocityY = player.jumpPower;
+                player.onGround = false;
+            }
+        });
+        
+        document.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+        
+        function checkCollision(rect1, rect2) {
+            return rect1.x < rect2.x + rect2.width &&
+                   rect1.x + rect1.width > rect2.x &&
+                   rect1.y < rect2.y + rect2.height &&
+                   rect1.y + rect1.height > rect2.y;
+        }
+        
+        function checkPointCollision(point, circle) {
+            const dx = point.x - circle.x;
+            const dy = point.y - circle.y;
+            return dx * dx + dy * dy < circle.radius * circle.radius;
+        }
+        
+        function update() {
+            if (!gameRunning) return;
+
+            if (keys['arrowleft'] || keys['a']) {
+                player.velocityX = -player.speed;
+            } else if (keys['arrowright'] || keys['d']) {
+                player.velocityX = player.speed;
+            } else {
+                player.velocityX *= friction;
+            }
+            
+            player.velocityY += gravity;
+            player.x += player.velocityX;
+            player.y += player.velocityY;
+            
+            player.onGround = false;
+            for (let platform of platforms) {
+                if (checkCollision(player, platform)) {
+                    // Collision from top
+                    if (player.velocityY > 0 && player.y + player.height - player.velocityY <= platform.y) {
+                        player.y = platform.y - player.height;
+                        player.velocityY = 0;
+                        player.onGround = true;
+                    } 
+                    // Collision from bottom
+                    else if (player.velocityY < 0 && player.y - player.velocityY >= platform.y + platform.height) {
+                        player.y = platform.y + platform.height;
+                        player.velocityY = 0;
+                    }
+                    // Collision from sides
+                    else if (player.velocityX > 0 && player.x + player.width - player.velocityX <= platform.x) {
+                        player.x = platform.x - player.width;
+                        player.velocityX = 0;
+                    } else if (player.velocityX < 0 && player.x - player.velocityX >= platform.x + platform.width) {
+                        player.x = platform.x + platform.width;
+                        player.velocityX = 0;
+                    }
+                }
+            }
+            
+            // Keep player within canvas bounds
+            if (player.x < 0) player.x = 0;
+            if (player.x + player.width > canvas.width) player.x = canvas.width - player.width;
+            if (player.y > canvas.height) { // Fall off screen
+                statusElement.textContent = "Game Over! You fell.";
+                statusElement.style.color = '#ef4444';
+                loadLevel(currentLevelIndex); // Restart current level
+            }
+            
+            let allCollected = true;
+            collectibles.forEach((collectible) => {
+                if (!collectible.collected) {
+                    const playerCenter = {
+                        x: player.x + player.width / 2,
+                        y: player.y + player.height / 2
+                    };
+                    if (checkPointCollision(playerCenter, collectible)) {
+                        collectible.collected = true;
+                        score += 100;
+                        scoreElement.textContent = score;
+                    }
+                    allCollected = false; // If any collectible is not collected, set to false
+                }
+            });
+
+            if (allCollected && collectibles.length > 0) {
+                loadLevel(currentLevelIndex + 1); // Advance to next level
+            }
+        }
+        
+        function render() {
+            ctx.fillStyle = '#1a1a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            platforms.forEach(platform => {
+                ctx.fillStyle = platform.color;
+                ctx.fillRect(platform.x, platform.y, platform.width, platform.height);
+                ctx.strokeStyle = '#4a4a4a';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(platform.x, platform.y, platform.width, platform.height);
+            });
+            
+            collectibles.forEach(collectible => {
+                if (!collectible.collected) {
+                    ctx.fillStyle = collectible.color;
+                    ctx.beginPath();
+                    ctx.arc(collectible.x, collectible.y, collectible.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = '#ffaa00';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            });
+            
+            ctx.fillStyle = player.color;
+            ctx.fillRect(player.x, player.y, player.width, player.height);
+            ctx.strokeStyle = '#6bb6ff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(player.x, player.y, player.width, player.height);
+            
+            // Player eyes
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(player.x + 10, player.y + 10, 8, 8);
+            ctx.fillRect(player.x + 22, player.y + 10, 8, 8);
+        }
+        
+        function gameLoop() {
+            if (gameRunning) {
+                update();
+                render();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+        
+        // Initialize the first level
+        loadLevel(0);
+        gameLoop();
+    
+        
+        console.log('🎮 Applaa game preview loaded successfully! Type: platformer');
+    </script>
+</body>
+</html>
